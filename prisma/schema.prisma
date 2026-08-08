@@ -1,0 +1,53 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  apiKey    String   @unique @default(uuid())
+  createdAt DateTime @default(now())
+  scans     Scan[]
+}
+
+model Scan {
+  id          String    @id @default(uuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+  targetUrl   String
+  status      String    @default("QUEUED") // "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED"
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+  findings    Finding[]
+}
+
+model Finding {
+  id              String    @id @default(uuid())
+  scanId          String
+  scan            Scan      @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  source          String    // "axe" | "ai"
+  ruleId          String
+  wcagLevel       String    // "A" | "AA" | "AAA"
+  severity        String    // "critical" | "serious" | "moderate" | "minor"
+  elementSelector String
+  screenshotUrl   String?   // File URL or base64 representation
+  currentCode     String
+  suggestedFix    String?
+  confidence      String?   // "low" | "medium" | "high"
+  explanation     String?
+  reviewStatus    String    @default("pending") // "pending" | "approved" | "rejected" | "edited"
+  reviewedBy      String?
+  reviewedAt      DateTime?
+}
+
+model ScanBaseline {
+  id               String   @id @default(uuid())
+  repoId           String   @unique
+  findingsSnapshot String   // JSON snapshot of baseline findings
+  createdAt        DateTime @default(now())
+}
